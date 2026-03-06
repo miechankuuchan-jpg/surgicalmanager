@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="手術担当">
+<title>手術担当管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #252a3a;
+    --accent: #4f8cff;
+    --accent2: #ff6b6b;
+    --accent3: #ffd166;
+    --text: #e8ecf4;
+    --text2: #8892a4;
+    --text3: #5a6478;
+    --green: #43d9a0;
+    --red: #ff5757;
+    --icu: #ff8c42;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,15,20,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .header-title span {
+    color: var(--accent);
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+
+  .icon-btn:active { transform: scale(0.94); background: var(--surface2); }
+  .icon-btn.primary { border-color: var(--accent); color: var(--accent); }
+
+  /* Tab bar */
+  .tab-bar {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Content */
+  .content {
+    padding: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  /* Surgery Card */
+  .surgery-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .surgery-card:active { border-color: var(--accent); }
+
+  .card-header {
+    padding: 14px 16px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .op-date-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .op-date-badge.past { background: var(--text3); }
+  .op-date-badge.today { background: var(--accent2); animation: pulse 2s infinite; }
+  .op-date-badge.soon { background: var(--accent3); color: #111; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  .card-main {
+    flex: 1;
+  }
+
+  .patient-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  .patient-meta {
+    font-size: 11px;
+    color: var(--text2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .meta-tag {
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .meta-tag.icu { border-color: var(--icu); color: var(--icu); }
+  .meta-tag.recon { border-color: var(--green); color: var(--green); }
+
+  .card-expand {
+    font-size: 14px;
+    color: var(--text3);
+    transition: transform 0.2s;
+    padding-top: 2px;
+  }
+  .card-expand.open { transform: rotate(180deg); }
+
+  .card-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .card-body.open { display: block; }
+
+  .info-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+  }
+
+  .info-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    min-width: 60px;
+    padding-top: 1px;
+    text-transform: uppercase;
+  }
+
+  .info-value {
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+    line-height: 1.5;
+  }
+
+  .team-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .team-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .team-chip.me {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(79,140,255,0.08);
+  }
+
+  /* Checklist */
+  .checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    transition: all 0.12s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .check-item:active { transform: scale(0.96); }
+
+  .check-item.done {
+    border-color: var(--green);
+    background: rgba(67,217,160,0.08);
+    color: var(--green);
+    text-decoration: line-through;
+    text-decoration-color: rgba(67,217,160,0.5);
+  }
+  .check-item.warn {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(255,209,102,0.06);
+  }
+
+  .check-item .check-icon {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  /* Notes */
+  .note-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-top: 10px;
+    white-space: pre-wrap;
+  }
+
+  /* Progress indicator */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 12px 0 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  .progress-label {
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Date separator */
+  .date-separator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 10px;
+  }
+  .date-separator-line { flex: 1; height: 1px; background: var(--border); }
+  .date-separator-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* Add button */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    background: var(--accent);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(79,140,255,0.4);
+    transition: all 0.15s;
+    border: none;
+    z-index: 99;
+  }
+  .fab:active { transform: scale(0.92); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+
+  .form-input textarea { resize: vertical; min-height: 80px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:active { opacity: 0.85; }
+
+  .btn-danger {
+    width: 100%;
+    background: transparent;
+    color: var(--red);
+    border: 1px solid rgba(255,87,87,0.3);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  /* Notification badge */
+  .notif-badge {
+    background: var(--accent2);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+
+  .icon-btn-wrap { position: relative; }
+
+  /* Summary view */
+  .summary-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .summary-block pre {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    white-space: pre-wrap;
+    line-height: 1.7;
+  }
+
+  .summary-block pre strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .copy-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    cursor: pointer;
+    margin-top: 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: all 0.15s;
+  }
+  .copy-btn:active { background: var(--border); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* Notification settings panel */
+  .notif-panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .notif-panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .notif-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .notif-row:last-child { border-bottom: none; }
+
+  .toggle {
+    width: 42px;
+    height: 24px;
+    background: var(--border);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state-text { font-size: 13px; line-height: 1.6; }
+
+  /* Swipe to delete hint */
+  .swipe-hint {
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    padding: 4px 0 8px;
+  }
+
+  select.form-input {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a6478' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  textarea.form-input {
+    resize: vertical;
+    min-height: 70px;
+  }
+
+  .section-divider {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 14px 0 8px;
+  }
+
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .checkbox-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  /* Upcoming alert */
+  .upcoming-alert {
+    background: rgba(79,140,255,0.08);
+    border: 1px solid rgba(79,140,255,0.25);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .upcoming-alert-icon { font-size: 20px; }
+  .upcoming-alert-text { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .upcoming-alert-text strong { color: var(--accent); font-size: 13px; }
+
+  @media (prefers-color-scheme: light) {
+    /* keep dark for medical context */
+  }
+
+  /* AI Import */
+  .import-area {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .import-area:focus-within { border-color: var(--accent); }
+
+  .import-textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    resize: none;
+    min-height: 160px;
+    line-height: 1.7;
+  }
+  .import-textarea::placeholder { color: var(--text3); }
+
+  .import-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .import-preview-header {
+    padding: 12px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .import-case-row {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .import-case-row:last-child { border-bottom: none; }
+
+  .import-check {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .import-case-info { flex: 1; }
+  .import-case-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+  .import-case-meta { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+  .import-status {
+    font-size: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .import-status.loading { background: rgba(79,140,255,0.08); color: var(--accent); border: 1px solid rgba(79,140,255,0.2); }
+  .import-status.error { background: rgba(255,87,87,0.08); color: var(--red); border: 1px solid rgba(255,87,87,0.2); }
+  .import-status.success { background: rgba(67,217,160,0.08); color: var(--green); border: 1px solid rgba(67,217,160,0.2); }
+
+  .api-key-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .api-key-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    outline: none;
+  }
+  .api-key-input:focus { border-color: var(--accent); }
+
+  .import-hint {
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .import-hint a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">山口 <span>手術担当</span></div>
+    <div id="todayDisplay" style="font-size:11px;color:var(--text3);margin-top:2px;font-family:'IBM Plex Mono',monospace;"></div>
+  </div>
+  <div class="header-actions">
+    <div class="icon-btn-wrap">
+      <button class="icon-btn" onclick="showNotifSettings()" title="通知設定">🔔</button>
+      <span class="notif-badge" id="pendingBadge" style="display:none">!</span>
+    </div>
+    <button class="icon-btn primary" onclick="openAddModal()" title="症例追加">＋</button>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('list', this)">症例一覧</div>
+  <div class="tab" onclick="switchTab('today', this)">今日のオペ</div>
+  <div class="tab" onclick="switchTab('pending', this)">未完了タスク</div>
+  <div class="tab" onclick="switchTab('summary', this)">テキスト出力</div>
+  <div class="tab" onclick="switchTab('import', this)">📋 インポート</div>
+</div>
+
+<div class="content" id="mainContent">
+  <!-- Dynamic content here -->
+</div>
+
+<button class="fab" onclick="openAddModal()">＋</button>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="addModal" onclick="closeModalOnBg(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">症例を追加</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">オペ日 *</label>
+        <input type="date" class="form-input" id="f_opDate">
+      </div>
+      <div class="form-group">
+        <label class="form-label">入院日 *</label>
+        <input type="date" class="form-input" id="f_admDate">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">患者名（ひらがな） *</label>
+      <input type="text" class="form-input" id="f_name" placeholder="やまだ たろう">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">術式 *</label>
+      <input type="text" class="form-input" id="f_surgery" placeholder="右扁桃摘出＋アデノイド切除">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">予定時間</label>
+        <input type="text" class="form-input" id="f_time" placeholder="2時間">
+      </div>
+      <div class="form-group">
+        <label class="form-label">特記</label>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="f_icu" style="accent-color:var(--icu)"> ★ICU
+          </label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="f_recon" style="accent-color:var(--green)"> ★再建
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">担当（・区切り）</label>
+      <input type="text" class="form-input" id="f_team" placeholder="梶川・三谷・山口">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">物品／注意</label>
+      <input type="text" class="form-input" id="f_items" placeholder="人工内耳、NIMなど">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">メモ（フリーコメント）</label>
+      <textarea class="form-input" id="f_memo" placeholder="術後管理、食事再開時期など"></textarea>
+    </div>
+
+    <div class="section-divider">チェックリスト</div>
+    <div class="checkbox-group" id="checklistOptions">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="section-divider" style="margin-top:14px;">フリーチェックリスト</div>
+    <div id="freeChecklistOptions" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <input type="text" class="form-input" id="freeCheckInput" placeholder="確認事項を入力..." onkeydown="if(event.key==='Enter'){event.preventDefault();addFreeCheck();}">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="flex:1;">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:0.04em;">🔔 リマインド日時（任意）</div>
+          <input type="datetime-local" class="form-input" id="freeCheckDateTime" style="font-size:12px;">
+        </div>
+        <button class="btn-primary" onclick="addFreeCheck()" style="align-self:flex-end;width:auto;padding:10px 18px;margin-top:0;">追加</button>
+      </div>
+    </div>
+
+    <input type="hidden" id="f_editId">
+    <button class="btn-primary" onclick="saveCase()">保存</button>
+    <button class="btn-danger" id="deleteBtn" onclick="deleteCase()" style="display:none">この症例を削除</button>
+    <button class="btn-danger" onclick="closeModal()" style="border-color:transparent;color:var(--text3)">キャンセル</button>
+  </div>
+</div>
+
+<!-- Notification Settings Modal -->
+<div class="modal-overlay" id="notifModal" onclick="closeModalOnBg(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">通知設定</div>
+    <div class="notif-panel">
+      <div class="notif-panel-title">🔔 自動リマインダー</div>
+      <div class="notif-row">
+        <span style="font-size:13px">術前日（20:00）</span>
+        <div class="toggle" id="tog1" onclick="toggleNotif(this,'prev_day')"></div>
+      </div>
+      <div class="notif-row">
+        <span style="font-size:13px">手術当日朝（7:00）</span>
+        <div class="toggle" id="tog2" onclick="toggleNotif(this,'op_morning')"></div>
+      </div>
+      <div class="notif-row">
+        <span style="font-size:13px">未完了タスクあり（8:00）</span>
+        <div class="toggle" id="tog3" onclick="toggleNotif(this,'pending_tasks')"></div>
+      </div>
+    </div>
+
+    <div class="notif-panel" style="margin-top:10px;">
+      <div class="notif-panel-title">🧪 テスト送信</div>
+      <div style="font-size:11px;color:var(--text3);margin:6px 0 10px;line-height:1.6;">通知が届くか確認できます。ボタンを押してすぐに通知が来れば正常です。</div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="sendTestNotif('now')" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">
+          ⚡️ 今すぐ送信
+        </button>
+        <button onclick="sendTestNotif('5sec')" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">
+          ⏱ 5秒後に送信
+        </button>
+        <button onclick="sendTestNotif('1min')" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">
+          🕐 1分後に送信
+        </button>
+      </div>
+      <div id="testNotifStatus" style="font-size:11px;color:var(--green);margin-top:8px;min-height:16px;"></div>
+    </div>
+
+    <div id="notifStatus" style="font-size:12px;color:var(--text3);margin:12px 0;line-height:1.6;"></div>
+    <button class="btn-primary" onclick="requestNotifPermission()">通知を許可する</button>
+    <button class="btn-danger" onclick="closeNotifModal()" style="border-color:transparent;color:var(--text3)">閉じる</button>
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+const CHECKLIST_DEFAULTS = [
+  { key: 'summary_pre', label: '入院前サマリ' },
+  { key: 'cp', label: 'CP入力' },
+  { key: 'plan', label: '入院診療計画書' },
+  { key: 'admission_rx', label: '入院時処方鑑別' },
+  { key: 'dpc', label: 'DPC' },
+  { key: 'consent', label: '手術同意書' },
+  { key: 'blood_consent', label: '輸血同意書', optional: true },
+  { key: 'discharge_summary', label: '退院サマリ' },
+  { key: 'rapid_order', label: '⚠️迅速オーダー', warn: true },
+];
+
+let cases = JSON.parse(localStorage.getItem('surgery_cases') || '[]');
+let notifSettings = JSON.parse(localStorage.getItem('notif_settings') || '{"prev_day":false,"op_morning":false,"pending_tasks":false}');
+let currentTab = 'list';
+let editingId = null;
+let freeChecks = []; // [{label, done}] for current editing session
+
+// Show today's date in header
+function updateTodayDisplay() {
+  const el = document.getElementById('todayDisplay');
+  if (!el) return;
+  const now = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  el.textContent = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}（${days[now.getDay()]}）`;
+}
+updateTodayDisplay();
+
+// ========== HELPERS ==========
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function toDateStr(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return `${dt.getMonth()+1}/${dt.getDate()}`;
+}
+
+function isToday(dateStr) {
+  const today = new Date();
+  const d = new Date(dateStr + 'T00:00:00');
+  return today.toDateString() === d.toDateString();
+}
+
+function isPast(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  return new Date(dateStr + 'T00:00:00') < today;
+}
+
+function isSoon(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr + 'T00:00:00');
+  const diff = (d - today) / 86400000;
+  return diff > 0 && diff <= 2;
+}
+
+function getDateStatus(dateStr) {
+  if (isPast(dateStr)) return 'past';
+  if (isToday(dateStr)) return 'today';
+  if (isSoon(dateStr)) return 'soon';
+  return 'future';
+}
+
+function formatOpDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getCheckProgress(c) {
+  const keys = CHECKLIST_DEFAULTS.map(x=>x.key);
+  const done = keys.filter(k => c.checks && c.checks[k]);
+  return { done: done.length, total: keys.length };
+}
+
+function save() {
+  localStorage.setItem('surgery_cases', JSON.stringify(cases));
+  localStorage.setItem('notif_settings', JSON.stringify(notifSettings));
+}
+
+function groupByOpDate(arr) {
+  const map = {};
+  arr.forEach(c => {
+    if (!map[c.opDate]) map[c.opDate] = [];
+    map[c.opDate].push(c);
+  });
+  return map;
+}
+
+// ========== RENDER ==========
+function render() {
+  const el = document.getElementById('mainContent');
+  if (currentTab === 'list') renderList(el);
+  else if (currentTab === 'today') renderToday(el);
+  else if (currentTab === 'pending') renderPending(el);
+  else if (currentTab === 'summary') renderSummary(el);
+  else if (currentTab === 'import') renderImport(el);
+  updatePendingBadge();
+}
+
+function renderList(el) {
+  if (cases.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🏥</div><div class="empty-state-text">症例がまだありません<br>右下の＋ボタンから追加してください</div></div>`;
+    return;
+  }
+  const sorted = [...cases].sort((a,b) => a.opDate.localeCompare(b.opDate));
+  const groups = groupByOpDate(sorted);
+  let html = '';
+  Object.keys(groups).sort().forEach(date => {
+    const status = getDateStatus(date);
+    const label = isToday(date) ? '今日のオペ ▼' : `オペ日 ${formatOpDate(date)}`;
+    html += `<div class="date-separator"><div class="date-separator-line"></div><div class="date-separator-text">${label}</div><div class="date-separator-line"></div></div>`;
+    groups[date].forEach(c => { html += renderCard(c); });
+  });
+  el.innerHTML = html;
+}
+
+function renderToday(el) {
+  const today = cases.filter(c => isToday(c.opDate));
+  if (today.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">✅</div><div class="empty-state-text">今日の手術はありません</div></div>`;
+    return;
+  }
+  el.innerHTML = today.map(c => renderCard(c)).join('');
+}
+
+function renderPending(el) {
+  const pending = cases.filter(c => {
+    if (isPast(c.opDate)) return false;
+    const prog = getCheckProgress(c);
+    return prog.done < prog.total;
+  });
+  if (pending.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🎉</div><div class="empty-state-text">未完了タスクはありません</div></div>`;
+    return;
+  }
+  el.innerHTML = pending.map(c => renderCard(c, true)).join('');
+}
+
+function renderSummary(el) {
+  const sorted = [...cases].sort((a,b) => a.opDate.localeCompare(b.opDate));
+  const groups = groupByOpDate(sorted);
+  let html = '';
+  Object.keys(groups).sort().forEach(date => {
+    groups[date].forEach(c => {
+      const text = buildSummaryText(c);
+      html += `<div class="summary-block">
+        <pre>${text}</pre>
+        <button class="copy-btn" onclick="copyText(this, \`${escapeBacktick(text)}\`)">コピー</button>
+      </div>`;
+    });
+  });
+  if (!html) html = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">症例がありません</div></div>`;
+  el.innerHTML = html;
+}
+
+function escapeBacktick(str) {
+  return str.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+}
+
+function buildSummaryText(c) {
+  const icu = c.icu ? ' ★ICU' : '';
+  const recon = c.recon ? ' ★再建' : '';
+  const admStr = c.admDate ? toDateStr(c.admDate) : '';
+  const lines = [];
+  lines.push(`【手術日】${formatOpDate(c.opDate)}`);
+  lines.push(`${c.name}（${admStr} ${c.surgery}${icu}${recon}）`);
+  lines.push(`予定時間：${c.time || '未設定'}`);
+  lines.push(`物品／注意：${c.items || '特記事項なし'}`);
+  const teamArr = (c.team || '').split(/[・,、]/).map(t=>t.trim()).filter(Boolean);
+  lines.push(`担当：${teamArr.join('・') || '未設定'}`);
+
+  const checkDone = [];
+  const checkPending = [];
+  CHECKLIST_DEFAULTS.forEach(item => {
+    const done = c.checks && c.checks[item.key];
+    if (done) checkDone.push(`☑${item.label}`);
+    else checkPending.push(`□ ${item.label}`);
+  });
+  const allChecks = [...checkDone, ...checkPending];
+  lines.push(allChecks.join(' '));
+  lines.push(`IC：${admStr}`);
+  if (c.memo) lines.push(`---\n${c.memo}`);
+  lines.push('ーーーーーーーー');
+  return lines.join('\n');
+}
+
+function renderCard(c, expandByDefault=false) {
+  const status = getDateStatus(c.opDate);
+  const prog = getCheckProgress(c);
+  const pct = Math.round(prog.done / prog.total * 100);
+  const icu = c.icu ? `<span class="meta-tag icu">★ICU</span>` : '';
+  const recon = c.recon ? `<span class="meta-tag recon">★再建</span>` : '';
+  const admStr = c.admDate ? `IC:${toDateStr(c.admDate)}` : '';
+
+  const teamArr = (c.team || '').split(/[・,、]/).map(t=>t.trim()).filter(Boolean);
+  const teamChips = teamArr.map(t => `<span class="team-chip${t.includes('山口')?' me':''}">${t}</span>`).join('');
+
+  const checks = CHECKLIST_DEFAULTS.map(item => {
+    const done = c.checks && c.checks[item.key];
+    const warn = item.warn;
+    return `<span class="check-item${done?' done':''}${warn&&!done?' warn':''}" onclick="toggleCheck('${c.id}','${item.key}')">
+      <span class="check-icon">${done?'☑':'□'}</span>${item.label}
+    </span>`;
+  }).join('');
+
+  const freeCheckHtml = (c.freeChecks && c.freeChecks.length > 0) ? `
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">フリーチェック</div>
+      <div class="checklist">
+        ${c.freeChecks.map((fc, i) => {
+          const remindBadge = fc.remindAt && !fc.done
+            ? `<span style="font-size:9px;color:var(--accent3);margin-left:4px;">🔔${fc.remindAt.replace('T',' ').slice(5,16)}</span>`
+            : '';
+          return `<span class="check-item${fc.done?' done':''}" onclick="toggleFreeCheckCard('${c.id}',${i})">
+            <span class="check-icon">${fc.done?'☑':'□'}</span>${fc.label}${remindBadge}
+          </span>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  const memoHtml = c.memo ? `<div class="note-box">${c.memo}</div>` : '';
+  const isOpen = expandByDefault || isToday(c.opDate);
+
+  return `<div class="surgery-card" id="card_${c.id}">
+    <div class="card-header" onclick="toggleCard('${c.id}')">
+      <div class="card-main">
+        <div class="patient-name">${c.name || '患者名未設定'}</div>
+        <div class="patient-meta">
+          <span class="meta-tag">${c.surgery || '術式未設定'}</span>
+          ${admStr ? `<span class="meta-tag">${admStr}</span>` : ''}
+          ${icu}${recon}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <span class="op-date-badge ${status}">${isToday(c.opDate)?'TODAY':formatOpDate(c.opDate)}</span>
+        <button class="icon-btn" style="width:28px;height:28px;font-size:12px" onclick="event.stopPropagation();openEditModal('${c.id}')">✏️</button>
+      </div>
+    </div>
+    <div class="card-body${isOpen?' open':''}" id="body_${c.id}">
+      <div class="info-row">
+        <span class="info-label">予定時間</span>
+        <span class="info-value">${c.time || '—'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">物品／注意</span>
+        <span class="info-value">${c.items || '特記事項なし'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">担当</span>
+        <div class="team-chips">${teamChips || '<span style="color:var(--text3);font-size:12px">未設定</span>'}</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label"><span>チェック進捗</span><span>${prog.done}/${prog.total} 完了</span></div>
+      <div class="checklist" style="margin-top:10px">${checks}</div>
+      ${freeCheckHtml}
+      ${memoHtml}
+    </div>
+  </div>`;
+}
+
+function toggleCard(id) {
+  const body = document.getElementById('body_' + id);
+  if (body) body.classList.toggle('open');
+}
+
+function toggleCheck(id, key) {
+  const c = cases.find(x => x.id === id);
+  if (!c) return;
+  if (!c.checks) c.checks = {};
+  c.checks[key] = !c.checks[key];
+  save();
+  render();
+}
+
+function toggleFreeCheckCard(id, idx) {
+  const c = cases.find(x => x.id === id);
+  if (!c || !c.freeChecks || !c.freeChecks[idx]) return;
+  c.freeChecks[idx].done = !c.freeChecks[idx].done;
+  save();
+  render();
+}
+
+// ========== MODAL ==========
+function openAddModal() {
+  editingId = null;
+  freeChecks = [];
+  document.getElementById('modalTitle').textContent = '症例を追加';
+  document.getElementById('deleteBtn').style.display = 'none';
+  clearForm();
+  buildChecklistForm({});
+  renderFreeChecklistForm();
+  document.getElementById('addModal').classList.add('open');
+}
+
+function openEditModal(id) {
+  editingId = id;
+  const c = cases.find(x => x.id === id);
+  if (!c) return;
+  freeChecks = c.freeChecks ? JSON.parse(JSON.stringify(c.freeChecks)) : [];
+  document.getElementById('modalTitle').textContent = '症例を編集';
+  document.getElementById('deleteBtn').style.display = 'block';
+  document.getElementById('f_opDate').value = c.opDate || '';
+  document.getElementById('f_admDate').value = c.admDate || '';
+  document.getElementById('f_name').value = c.name || '';
+  document.getElementById('f_surgery').value = c.surgery || '';
+  document.getElementById('f_time').value = c.time || '';
+  document.getElementById('f_team').value = c.team || '';
+  document.getElementById('f_items').value = c.items || '';
+  document.getElementById('f_memo').value = c.memo || '';
+  document.getElementById('f_icu').checked = !!c.icu;
+  document.getElementById('f_recon').checked = !!c.recon;
+  buildChecklistForm(c.checks || {});
+  renderFreeChecklistForm();
+  document.getElementById('addModal').classList.add('open');
+}
+
+function clearForm() {
+  ['f_opDate','f_admDate','f_name','f_surgery','f_time','f_team','f_items','f_memo'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f_icu').checked = false;
+  document.getElementById('f_recon').checked = false;
+}
+
+function addFreeCheck() {
+  const input = document.getElementById('freeCheckInput');
+  const dtInput = document.getElementById('freeCheckDateTime');
+  const val = input.value.trim();
+  if (!val) return;
+  freeChecks.push({
+    label: val,
+    done: false,
+    remindAt: dtInput ? dtInput.value : '' // YYYY-MM-DDTHH:mm
+  });
+  input.value = '';
+  if (dtInput) dtInput.value = '';
+  renderFreeChecklistForm();
+}
+
+function toggleFreeCheckDone(i) {
+  freeChecks[i].done = !freeChecks[i].done;
+  renderFreeChecklistForm();
+}
+
+function removeFreeCheck(i) {
+  freeChecks.splice(i, 1);
+  renderFreeChecklistForm();
+}
+
+function renderFreeChecklistForm() {
+  const el = document.getElementById('freeChecklistOptions');
+  if (!el) return;
+  if (freeChecks.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = freeChecks.map((fc, i) => {
+    const remindLabel = fc.remindAt
+      ? `<span style="font-size:10px;color:var(--accent3);margin-left:6px;">🔔 ${fc.remindAt.replace('T',' ')}</span>`
+      : '';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface2);border-radius:6px;border:1px solid var(--border);">
+      <input type="checkbox" ${fc.done?'checked':''} onchange="toggleFreeCheckDone(${i})" style="accent-color:var(--accent);width:16px;height:16px;flex-shrink:0;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;${fc.done?'text-decoration:line-through;color:var(--text3)':''}">${fc.label}${remindLabel}</div>
+      </div>
+      <button onclick="removeFreeCheck(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:0;line-height:1;flex-shrink:0;">×</button>
+    </div>`;
+  }).join('');
+}
+
+function buildChecklistForm(checks) {
+  const el = document.getElementById('checklistOptions');
+  el.innerHTML = CHECKLIST_DEFAULTS.map(item => `
+    <label class="checkbox-row">
+      <input type="checkbox" id="chk_${item.key}" ${checks[item.key]?'checked':''}>
+      ${item.label}${item.optional?' (必要時)':''}${item.warn?' ⚠️':''}
+    </label>
+  `).join('');
+}
+
+function saveCase() {
+  const opDate = document.getElementById('f_opDate').value;
+  const name = document.getElementById('f_name').value.trim();
+  if (!opDate || !name) {
+    alert('オペ日と患者名は必須です');
+    return;
+  }
+  const checks = {};
+  CHECKLIST_DEFAULTS.forEach(item => {
+    checks[item.key] = document.getElementById('chk_' + item.key)?.checked || false;
+  });
+
+  const data = {
+    opDate,
+    admDate: document.getElementById('f_admDate').value,
+    name,
+    surgery: document.getElementById('f_surgery').value.trim(),
+    time: document.getElementById('f_time').value.trim(),
+    team: document.getElementById('f_team').value.trim(),
+    items: document.getElementById('f_items').value.trim(),
+    memo: document.getElementById('f_memo').value.trim(),
+    icu: document.getElementById('f_icu').checked,
+    recon: document.getElementById('f_recon').checked,
+    checks,
+    freeChecks: JSON.parse(JSON.stringify(freeChecks)),
+  };
+
+  if (editingId) {
+    const idx = cases.findIndex(x => x.id === editingId);
+    if (idx >= 0) { cases[idx] = { ...cases[idx], ...data }; }
+  } else {
+    cases.push({ id: uid(), ...data });
+  }
+
+  save();
+  closeModal();
+  render();
+  scheduleNotifications();
+}
+
+function deleteCase() {
+  if (!editingId) return;
+  if (!confirm('この症例を削除しますか？')) return;
+  cases = cases.filter(x => x.id !== editingId);
+  save();
+  closeModal();
+  render();
+}
+
+function closeModal() {
+  document.getElementById('addModal').classList.remove('open');
+  editingId = null;
+}
+
+function closeModalOnBg(e) {
+  if (e.target.classList.contains('modal-overlay')) {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+  }
+}
+
+// ========== NOTIFICATIONS ==========
+function requestNotifPermission() {
+  if (!('Notification' in window)) {
+    document.getElementById('notifStatus').textContent = '⚠️ このブラウザは通知に対応していません。Safariを使用してください。';
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    const el = document.getElementById('notifStatus');
+    if (perm === 'granted') {
+      el.textContent = '✅ 通知が許可されました。リマインダーを有効にしてください。';
+      scheduleNotifications();
+    } else {
+      el.textContent = '⚠️ 通知が拒否されています。設定アプリ > Safari > 通知 から許可してください。';
+    }
+  });
+}
+
+function showNotifSettings() {
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  const status = document.getElementById('notifStatus');
+  if (perm === 'granted') {
+    status.textContent = '✅ 通知は許可済みです。';
+  } else if (perm === 'denied') {
+    status.textContent = '⚠️ 通知が拒否されています。設定アプリ > Safari > 通知 から許可してください。';
+  } else {
+    status.textContent = '通知を使用するには下のボタンから許可してください。\niPhoneでは「ホーム画面に追加」後にご使用ください。';
+  }
+  document.getElementById('notifModal').classList.add('open');
+  updateToggleUI();
+}
+
+function closeNotifModal() {
+  document.getElementById('notifModal').classList.remove('open');
+}
+
+function toggleNotif(el, key) {
+  notifSettings[key] = !notifSettings[key];
+  el.classList.toggle('on', notifSettings[key]);
+  save();
+  scheduleNotifications();
+}
+
+function updateToggleUI() {
+  document.getElementById('tog1').classList.toggle('on', notifSettings.prev_day);
+  document.getElementById('tog2').classList.toggle('on', notifSettings.op_morning);
+  document.getElementById('tog3').classList.toggle('on', notifSettings.pending_tasks);
+}
+
+// ========== TEST NOTIFICATION ==========
+function sendTestNotif(timing) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') {
+    document.getElementById('testNotifStatus').textContent = '⚠️ 先に通知を許可してください';
+    document.getElementById('testNotifStatus').style.color = 'var(--red)';
+    return;
+  }
+  const statusEl = document.getElementById('testNotifStatus');
+  const delayMap = { now: 0, '5sec': 5000, '1min': 60000 };
+  const labelMap = { now: '今すぐ', '5sec': '5秒後', '1min': '1分後' };
+  const delay = delayMap[timing];
+
+  if (delay === 0) {
+    new Notification('🧪 テスト通知', { body: '通知は正常に届いています！手術担当アプリより' });
+    statusEl.style.color = 'var(--green)';
+    statusEl.textContent = '✅ 送信しました！通知を確認してください';
+  } else {
+    setTimeout(() => {
+      new Notification('🧪 テスト通知', { body: `${labelMap[timing]}の通知です。正常に届いています！` });
+    }, delay);
+    statusEl.style.color = 'var(--accent)';
+    statusEl.textContent = `⏱ ${labelMap[timing]}に送信予約しました`;
+    setTimeout(() => { statusEl.textContent = '✅ 送信済み！通知を確認してください'; statusEl.style.color = 'var(--green)'; }, delay + 500);
+  }
+}
+
+function scheduleNotifications() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  // Clear existing scheduled (use serviceWorker if available, else simple setTimeout)
+  const now = new Date();
+  cases.forEach(c => {
+    if (isPast(c.opDate)) return;
+
+    // Previous day 20:00
+    if (notifSettings.prev_day) {
+      const prev = new Date(c.opDate + 'T20:00:00');
+      prev.setDate(prev.getDate() - 1);
+      const ms = prev - now;
+      if (ms > 0 && ms < 86400000 * 3) {
+        setTimeout(() => {
+          new Notification('手術前日リマインダー', {
+            body: `明日のオペ: ${c.name}（${c.surgery}）`,
+            icon: '/favicon.ico'
+          });
+        }, ms);
+      }
+    }
+
+    // Day of 7:00
+    if (notifSettings.op_morning) {
+      const morning = new Date(c.opDate + 'T07:00:00');
+      const ms = morning - now;
+      if (ms > 0 && ms < 86400000 * 2) {
+        setTimeout(() => {
+          const prog = getCheckProgress(c);
+          new Notification('手術当日', {
+            body: `${c.name}（${c.surgery}）\nチェック${prog.done}/${prog.total}`,
+            icon: '/favicon.ico'
+          });
+        }, ms);
+      }
+    }
+  });
+
+  // Pending tasks notification at 8am
+  if (notifSettings.pending_tasks) {
+    const morning8 = new Date();
+    morning8.setHours(8, 0, 0, 0);
+    if (morning8 < now) morning8.setDate(morning8.getDate() + 1);
+    const ms = morning8 - now;
+    const pendingCount = cases.filter(c => {
+      if (isPast(c.opDate)) return false;
+      const prog = getCheckProgress(c);
+      return prog.done < prog.total;
+    }).length;
+    if (pendingCount > 0 && ms < 86400000) {
+      setTimeout(() => {
+        new Notification('未完了タスクあり', {
+          body: `${pendingCount}件の症例にチェック未完了項目があります`,
+          icon: '/favicon.ico'
+        });
+      }, ms);
+    }
+  }
+
+  // フリーチェックリストのリマインダー
+  cases.forEach(c => {
+    if (!c.freeChecks) return;
+    c.freeChecks.forEach(fc => {
+      if (fc.done || !fc.remindAt) return;
+      const remindTime = new Date(fc.remindAt);
+      const ms = remindTime - now;
+      if (ms > 0 && ms < 86400000 * 30) { // 30日以内のものだけ登録
+        setTimeout(() => {
+          new Notification(`🔔 ${c.name} チェックリスト`, {
+            body: fc.label,
+          });
+        }, ms);
+      }
+    });
+  });
+}
+
+function updatePendingBadge() {
+  const count = cases.filter(c => {
+    if (isPast(c.opDate)) return false;
+    const prog = getCheckProgress(c);
+    return prog.done < prog.total;
+  }).length;
+  const badge = document.getElementById('pendingBadge');
+  badge.style.display = count > 0 ? 'block' : 'none';
+  badge.textContent = count;
+}
+
+// ========== TABS ==========
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  render();
+}
+
+// ========== COPY ==========
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'コピー完了 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ========== IMPORT ==========
+let importParsed = [];
+
+function renderImport(el) {
+  const promptText = buildChatGPTPrompt();
+  const escaped = promptText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  el.innerHTML = `
+    <div class="notif-panel" style="margin-bottom:16px">
+      <div class="notif-panel-title" style="font-size:13px;margin-bottom:10px">📖 使い方</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="background:var(--accent);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</span>
+          <span style="font-size:12px;color:var(--text2);line-height:1.5">「プロンプトをコピー」を押す</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="background:var(--accent);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</span>
+          <span style="font-size:12px;color:var(--text2);line-height:1.5">ChatGPTを開き、<strong style="color:var(--text)">プロンプト＋手術スケジュール画像</strong>を送る</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="background:var(--accent);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</span>
+          <span style="font-size:12px;color:var(--text2);line-height:1.5">ChatGPTが出力したJSONをコピーして下に貼り付ける</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="background:var(--accent);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</span>
+          <span style="font-size:12px;color:var(--text2);line-height:1.5">「読み込む」を押して症例を登録</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text2)">📤 ChatGPTへ送るプロンプト</div>
+    <div class="note-box" style="font-size:11px;max-height:140px;overflow-y:auto;margin-bottom:8px;white-space:pre-wrap;">${escaped}</div>
+    <button class="copy-btn" id="copyPromptBtn" onclick="copyPromptText()" style="width:100%;text-align:center;margin-bottom:20px;padding:11px;font-size:12px;">📋 プロンプトをコピー</button>
+
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text2)">📋 ChatGPTの出力（JSON）を貼り付け</div>
+    <div class="import-area">
+      <textarea class="import-textarea" id="importText" placeholder='ChatGPTが出力したJSONをそのまま貼り付けてください
+
+[
+  {
+    "name": "すどう はるき",
+    "opDate": "2026-03-10",
+    "admDate": "2026-03-09",
+    "surgery": "右鼓膜穿孔閉鎖",
+    "time": "2時間",
+    "team": "羽藤・西原・木原・山口",
+    "items": "",
+    "memo": "",
+    "icu": false,
+    "recon": false
+  }
+]'></textarea>
+    </div>
+    <button class="btn-primary" onclick="runJSONParse()">✅ 症例を読み込む</button>
+    <div id="importStatus" style="margin-top:10px"></div>
+    <div id="importPreview"></div>
+  `;
+}
+
+function buildChatGPTPrompt() {
+  const year = new Date().getFullYear();
+  return `添付の手術スケジュール画像を読み取り、山口が担当する症例をすべて抽出して以下のJSON配列形式のみで出力してください。説明文・マークダウン・バッククォートは不要です。JSONのみ出力してください。
+
+現在年: ${year}
+
+[
+  {
+    "name": "患者名（ひらがな）",
+    "opDate": "YYYY-MM-DD（手術日）",
+    "admDate": "YYYY-MM-DD（入院日）",
+    "surgery": "術式",
+    "time": "予定時間（例: 2時間）",
+    "team": "担当者を・区切り（例: 梶川・三谷・山口）",
+    "items": "必要物品・注意事項（なければ空文字）",
+    "memo": "フリーコメント・術後指示（なければ空文字）",
+    "icu": false,
+    "recon": false
+  }
+]
+
+抽出ルール:
+- 担当者に「山口」が含まれる症例のみ抽出する
+- 月/日形式の日付は${year}年として補完しYYYY-MM-DD形式にする
+- 入院日(IC)が不明な場合はオペ日の前日をadmDateとする
+- ★ICU の記載があれば "icu": true にする
+- ★再建 の記載があれば "recon": true にする
+- 不明なフィールドは空文字 "" にする（nullにしない）
+- JSONのみ出力。他の文章は一切含めない`;
+}
+
+function copyPromptText() {
+  navigator.clipboard.writeText(buildChatGPTPrompt()).then(() => {
+    const btn = document.getElementById('copyPromptBtn');
+    btn.textContent = '✅ コピーしました！';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 プロンプトをコピー'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+function showImportStatus(type, msg) {
+  const el = document.getElementById('importStatus');
+  if (el) el.innerHTML = `<div class="import-status ${type}">${msg}</div>`;
+}
+
+function runJSONParse() {
+  const text = document.getElementById('importText')?.value?.trim();
+  if (!text) { showImportStatus('error', '⚠️ JSONを貼り付けてください'); return; }
+
+  let parsed;
+  try {
+    // 全角・スマートクォートを半角に正規化
+    let clean = text
+      .replace(/[""]/g, '"')   // 全角・スマートダブルクォート
+      .replace(/['']/g, "'")   // 全角・スマートシングルクォート
+      .replace(/　/g, ' ')      // 全角スペース
+      .replace(/：/g, ':')      // 全角コロン（まれに混入）
+      .replace(/^```[a-z]*\n?/m, '')
+      .replace(/\n?```$/m, '')
+      .trim();
+
+    try {
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      // JSON配列部分だけ抽出して再試行
+      const match = clean.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error('JSON配列が見つかりません。ChatGPTの出力をそのまま貼り付けてください。');
+      parsed = JSON.parse(match[0]);
+    }
+
+    if (!Array.isArray(parsed)) {
+      if (typeof parsed === 'object' && parsed !== null) parsed = [parsed];
+      else throw new Error('配列形式ではありません');
+    }
+  } catch(e) {
+    showImportStatus('error', `❌ 形式エラー: ${e.message}<br><small style="opacity:0.7">ChatGPTに「JSONのみ・コードブロックなしで出力して」と再送してみてください。</small>`);
+    return;
+  }
+
+  if (parsed.length === 0) {
+    showImportStatus('error', '⚠️ 症例が見つかりませんでした。担当者に「山口」が含まれているか確認してください。');
+    return;
+  }
+  importParsed = parsed;
+  showImportStatus('success', `✅ ${parsed.length}件を検出しました。内容を確認して「登録する」を押してください。`);
+  renderImportPreview(parsed);
+}
+
+function renderImportPreview(parsed) {
+  const el = document.getElementById('importPreview');
+  const rows = parsed.map((c, i) => {
+    const existing = cases.find(x => x.name === c.name && x.opDate === c.opDate);
+    const dupLabel = existing ? `<span style="color:var(--accent3);font-size:10px;margin-left:6px">⚠️既存あり</span>` : '';
+    return `<div class="import-case-row">
+      <input type="checkbox" class="import-check" id="imp_${i}" checked>
+      <div class="import-case-info">
+        <div class="import-case-name">${c.name || '名前不明'}${dupLabel}</div>
+        <div class="import-case-meta">
+          オペ: ${c.opDate || '?'} ／ 入院: ${c.admDate || '?'}<br>
+          ${c.surgery || '術式不明'} ／ ${c.time || '時間不明'}<br>
+          担当: ${c.team || '?'}
+          ${c.items ? `<br>物品: ${c.items}` : ''}
+          ${c.memo ? `<br>メモ: ${c.memo}` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="import-preview">
+      <div class="import-preview-header">
+        <span>解析結果（登録する症例を選択）</span>
+        <button class="copy-btn" onclick="toggleAllImport()">全選択/解除</button>
+      </div>
+      ${rows}
+    </div>
+    <button class="btn-primary" onclick="confirmImport()">✅ 選択した症例を登録する</button>
+  `;
+}
+
+function toggleAllImport() {
+  const checks = document.querySelectorAll('.import-check');
+  const allChecked = Array.from(checks).every(c => c.checked);
+  checks.forEach(c => c.checked = !allChecked);
+}
+
+function confirmImport() {
+  const checks = document.querySelectorAll('.import-check');
+  let added = 0, updated = 0;
+  importParsed.forEach((c, i) => {
+    if (!checks[i]?.checked) return;
+    const existing = cases.findIndex(x => x.name === c.name && x.opDate === c.opDate);
+    const entry = {
+      opDate: c.opDate || '',
+      admDate: c.admDate || '',
+      name: c.name || '',
+      surgery: c.surgery || '',
+      time: c.time || '',
+      team: c.team || '',
+      items: c.items || '',
+      memo: c.memo || '',
+      icu: !!c.icu,
+      recon: !!c.recon,
+      checks: {},
+    };
+    if (existing >= 0) {
+      cases[existing] = { ...cases[existing], ...entry };
+      updated++;
+    } else {
+      cases.push({ id: uid(), ...entry });
+      added++;
+    }
+  });
+  save();
+  importParsed = [];
+  showImportStatus('success', `✅ ${added}件追加・${updated}件更新しました`);
+  document.getElementById('importPreview').innerHTML = '';
+  document.getElementById('importText').value = '';
+  updatePendingBadge();
+  scheduleNotifications();
+}
+
+// ========== SEED DATA ==========
+function seedIfEmpty() {
+  if (cases.length > 0) return;
+  const today = new Date();
+  const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const d1 = new Date(today); d1.setDate(d1.getDate() + 7);
+  const d1prev = new Date(d1); d1prev.setDate(d1prev.getDate() - 1);
+  cases.push({
+    id: uid(),
+    opDate: fmt(d1),
+    admDate: fmt(d1prev),
+    name: 'すどう はるき',
+    surgery: '右鼓膜穿孔閉鎖',
+    time: '2時間',
+    team: '羽藤・西原・木原・山口',
+    items: '特記事項なし',
+    memo: '',
+    icu: false, recon: false,
+    checks: { summary_pre: true, cp: true, plan: true, dpc: true, consent: true }
+  });
+  const d2 = new Date(today); d2.setDate(d2.getDate() + 7);
+  cases.push({
+    id: uid(),
+    opDate: fmt(d1),
+    admDate: fmt(d1prev),
+    name: 'いば ひとこ',
+    surgery: '左CI',
+    time: '4時間',
+    team: '羽藤・岩田・花岡・山口',
+    items: '人工内耳',
+    memo: '',
+    icu: false, recon: false,
+    checks: { summary_pre: true, cp: true, plan: true, consent: true }
+  });
+  save();
+}
+
+// ========== INIT ==========
+seedIfEmpty();
+updateToggleUI();
+render();
+scheduleNotifications();
+</script>
+</body>
+</html>
